@@ -1,6 +1,7 @@
 import matplotlib.pyplot as plt  
 import pandas as pd
 import seaborn as sns
+import os
 from helper import load_data, analyze_data, save_outputs
 
 def main():
@@ -9,24 +10,18 @@ def main():
     
     # Analyze the data
     analyze_data(data)
-    """
-    if 'Price' in data.columns:
-        plt.figure(figsize=(8, 5))
-        sns.histplot(data['Price'].dropna(), bins=30, kde=True)
-        plt.title('Distribution of House Prices')
-        plt.xlabel('Price')
-        plt.ylabel('Frequency')
-        plt.show()
     
-    plt.figure(figsize=(10, 6))
-    sns.heatmap(data.corr(), annot=True, fmt=".2f", cmap='coolwarm')
-    plt.title("Correlation Matrix")
-    plt.show()"""
+    def save_grsphs(fig_id, tight_layout=True, fig_extension="png", resolution=300):
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../graphs", fig_id + "." + fig_extension)
+        if tight_layout:
+            plt.tight_layout()
+        plt.savefig(path, format=fig_extension, dpi=resolution)
+    
     data.hist(figsize=(12, 10), bins = 50)
-    plt.subtitle("All attributes distribution", fontsize=16)
+    plt.suptitle("All attributes distribution", fontsize=16)
     plt.show()
     
     # Save the processed data
     save_outputs(data, "processed_data.csv")
 if __name__ == "__main__":
-    main()  
+    main()
