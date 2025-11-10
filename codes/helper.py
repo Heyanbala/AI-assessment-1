@@ -1,10 +1,10 @@
 import os
 import pandas as pd
-
+import matplotlib.pyplot as plt
+import numpy as np
 
 """Helper functions for loading and saving data.
     -it load the data in house priece.csv file from datas folder"""
-
 def load_data(filename = "houseprice.csv"): # uncomment the line to wether to print load status and data shape
     base_dir = os.path.dirname(os.path.abspath(__file__))  #current file directory
     file_path = os.path.join(base_dir, "../datas", filename)
@@ -17,13 +17,12 @@ def load_data(filename = "houseprice.csv"): # uncomment the line to wether to pr
     # print(f"Data shape: {data.shape[0]} rows and {data.shape[1]} columns") 
     return data
 
-
 """Helper function to save processed data to CSV and JSON formats.
     -it saves the processed data in processed_data.csv, .json file in outputs folder
-    -if folder is not  there it will create it and then save the file"""
-    
+    -if folder is not  there it will create it and then save the file""" 
 def save_outputs(data, filename = "processed_data.csv"): 
-    output_dir = os.path.dirname(os.path.abspath(__file__))
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    output_dir = os.path.join(base_dir, "../outputs")
     os.makedirs(output_dir, exist_ok=True)
     
     file_path = os.path.join(output_dir, "../datas", filename)
@@ -33,7 +32,9 @@ def save_outputs(data, filename = "processed_data.csv"):
     print(f"Data saved successfully to {file_path}")
     data.to_json(json_path,orient='records', indent=3)
     print(f"Data also saved successfully to {json_path}")
-    
+
+"""Helper function to perform basic data analysis.
+    -it provides basicinfo, summary statistics, missing values per column"""    
 def analyze_data(data):
     print("\n basicinfo:")
     data.info()
@@ -44,4 +45,39 @@ def analyze_data(data):
     print("\n missing values per column:")
     print(data.isnull().sum())
     
+    print("\n checking rows with missing zipcode values:")
+    missing_zip = data[data['Zipcode'].isnull()]
+    print(missing_zip.shape)
+    print(missing_zip.head(3))
     
+"""Helper function to save graphs to the outputs/graphs directory.
+    -it saves the graphs in outputs/graphs folder
+    -if folder is not  there it will create it and then save the graph""" 
+def save_graphs(fig_id, tight_layout=True, fig_extension="png", resolution=300):
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    graphs_dir = os.path.join(base_dir, "../outputs/graphs")
+    os.makedirs(graphs_dir, exist_ok=True) 
+    
+    path = os.path.join(graphs_dir, fig_id + "." + fig_extension)
+    if tight_layout:
+        plt.tight_layout()
+    plt.savefig(path, format=fig_extension, dpi=resolution)
+    #print(f"Graph saved successfully to {path}")
+
+def copy_data(data):
+    data = data.copy()
+    
+    
+    """
+    if 'Price' in data.columns:
+        plt.figure(figsize=(8, 5))
+        sns.histplot(data['Price'].dropna(), bins=30, kde=True)
+        plt.title('Distribution of House Prices')
+        plt.xlabel('Price')
+        plt.ylabel('Frequency')
+        plt.show()
+    
+    plt.figure(figsize=(10, 6))
+    sns.heatmap(data.corr(), annot=True, fmt=".2f", cmap='coolwarm')
+    plt.title("Correlation Matrix")
+    plt.show()"""
