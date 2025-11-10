@@ -5,20 +5,17 @@ import os
 from helper import load_data, analyze_data, save_outputs, save_graphs
 
 def main():
-    # Load the data
-    data = load_data("houseprice.csv")
+   
+    data = load_data("houseprice.csv")  # Load the data
     
-    # Analyze the data
-    analyze_data(data)
+    analyze_data(data) # Analyze the data
     
-    
-    
-    data.hist(figsize=(12, 10), bins = 50)
+    data.hist(figsize=(12, 10), bins = 50) 
     plt.suptitle("All attributes distribution", fontsize=16)
     save_graphs("all_attributes_distribution")
-    plt.show()
+    plt.show() # Show the histogram plot
     
-    # Save the processed data
-    save_outputs(data, "processed_data.csv")
+    save_outputs(data, "processed_data.csv")  # Save the processed data
+
 if __name__ == "__main__":
     main()
