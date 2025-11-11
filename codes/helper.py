@@ -66,13 +66,35 @@ def save_graphs(fig_id, tight_layout=True, fig_extension="png", resolution=300):
 
 def copy_data(data):
     data = data.copy()
+    #filling out missing Zipcode based on city
     fill_zipcode = data['Zipcode'].mode()[0]
-    data['zipcode'] = data.groupby('City')['Zipcode'].transform(
-        lambda x: x.fillna(x.mode(){0] if not x.mode().empty else fill_zipcode)
-    )
+    
+    def fill_zipcode_group(series):
+        if not series.mode().empty:
+            return series.fillna(series.mode()[0])
+        else:
+            return series.fillna(fill_zipcode)
+    data['zipcode'] = data.groupby('City')['Zipcode'].transform(fill_zipcode)
+    #print(f"\n Filled missing Zipcode values based on city.")
+    
+    #deleting columns: address, address full,city,state,lasSoldyear,lastPricesold
+    drop_columns = ['Address', 'Address Full', 'City', 'State', 'Last Sold Year', 'Last Sold For']
+    data = data.drop(columns =[col for col in drop_columns if col in data.columns], inplace=True)
+    #print(f"\n Dropped columns: {drop_columns}")
+    
+    num_columns = ['Price', 'sqr Ft', 'lot Size', 'Beds', 'Bath', 'Year Built']
+    for col in num_columns:
+        data[col] = (
+            data[col]
+            .astype(str)
+            .str.replace(',', '', regex=True)
+            .str.replace('$', '', regex=True)
+            .str.replace('+', '', regex=True)
+            .str.strip()
+        )
     return data
     
-    """
+"""
     if 'Price' in data.columns:
         plt.figure(figsize=(8, 5))
         sns.histplot(data['Price'].dropna(), bins=30, kde=True)
@@ -84,4 +106,5 @@ def copy_data(data):
     plt.figure(figsize=(10, 6))
     sns.heatmap(data.corr(), annot=True, fmt=".2f", cmap='coolwarm')
     plt.title("Correlation Matrix")
-    plt.show()"""
+    plt.show()
+"""
