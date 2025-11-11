@@ -66,7 +66,11 @@ def save_graphs(fig_id, tight_layout=True, fig_extension="png", resolution=300):
 
 def copy_data(data):
     data = data.copy()
-    
+    fill_zipcode = data['Zipcode'].mode()[0]
+    data['zipcode'] = data.groupby('City')['Zipcode'].transform(
+        lambda x: x.fillna(x.mode(){0] if not x.mode().empty else fill_zipcode)
+    )
+    return data
     
     """
     if 'Price' in data.columns:
