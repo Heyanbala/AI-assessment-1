@@ -2,7 +2,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 import seaborn as sns
 import os
-from helper import load_data, analyze_data, save_outputs, save_graphs
+from helper import load_data, analyze_data, save_outputs, save_graphs, copy_data
 
 def main():
    
@@ -10,12 +10,14 @@ def main():
     
     analyze_data(data) # Analyze the data
     
-    data.hist(figsize=(12, 10), bins = 50) 
+    #load the copy dataset
+    houseprice_clean = copy_data(data)
+    save_outputs(houseprice_clean, "processed_data.csv")  # Save the cleaned data
+    
+    houseprice_clean.hist(figsize=(12, 10), bins = 50) 
     plt.suptitle("All attributes distribution", fontsize=16)
     save_graphs("all_attributes_distribution")
     plt.show() # Show the histogram plot
-    
-    save_outputs(data, "processed_data.csv")  # Save the processed data
 
 if __name__ == "__main__":
     main()
