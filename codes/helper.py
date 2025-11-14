@@ -67,6 +67,7 @@ def save_graphs(fig_id, tight_layout=True, fig_extension="png", resolution=300):
         plt.tight_layout()
     plt.savefig(path, format=fig_extension, dpi=resolution)
     print(f"Graph saved successfully to {path}")
+    
 """Helper function to clean and preprocess the data.
     -it cleans the data by handling missing values, removing unnecessary columns, and converting data types as needed"""
 def copy_data(data):
@@ -207,20 +208,6 @@ def copy_data(data):
     print("Removed 'Year Built' column.")
     print("DataFrame information after dropping 'Year Built' column:")
     df.info()
-    
-    df_plot = df.copy()
-    df_plot['Sqr Ft'] = df_plot['Sqr Ft'].fillna(1).replace(0, 1) # Replace 0 with 1 to avoid division by zero if scaling
-
-    plt.figure(figsize=(10, 7))
-    df_plot.plot(kind="scatter", x="Longitude", y="Latitude", grid=True,
-                s=df_plot["Sqr Ft"] / 10, label="Square Feet", # Scaling 'Sqr Ft' for point size
-                c="Price", cmap="jet", colorbar=True,
-                legend=True, sharex=False, ax=plt.gca()) # ax=plt.gca() ensures it plots on the current figure
-
-    plt.title("Property Prices by Location (Size: Square Feet, Color: Price)")
-    plt.xlabel("Longitude")
-    plt.ylabel("Latitude")
-    plt.show()
     
     return df
 
