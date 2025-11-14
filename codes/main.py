@@ -152,7 +152,7 @@ Performs K-Means clustering on house data to create price segments.
  -plot (bool): Whether to plot the results
     
 """  
-def cluster_house_segments(data_pro, k_optimal=3, plot=True):
+def cluster_house_segments(data_pro, k_optimal=3, plot=True, elbow_plot=True):
     
     clustering_features = ['Price', 'Sqr Ft', 'Beds', 'Bath', 'Longitude', 'Latitude', 'Lot Size', 'Age', 'Zipcode']
     X_clustering = data_pro[clustering_features]
@@ -161,8 +161,26 @@ def cluster_house_segments(data_pro, k_optimal=3, plot=True):
     X_scaled = scaler.fit_transform(X_clustering)
     X_scaled = pd.DataFrame(X_scaled, columns=clustering_features, index=data_pro.index)
 
-    kmeans = KMeans(n_clusters=k_optimal, random_state=42, n_init='auto') # 3. K-Means clustering
+    # graph elbow:
+    if elbow_plot:
+        wcss = []
+        k_range = range(1,11)
+        for k in k_range:
+            kmeans = KMeans(n_clusters=k, random_state=42, n_init='auto')
+            kmeans.fit(X_scaled)
+            wcss.append(kmeans.inertia_)
+        plt.figure(figsize=(10, 6))
+        plt.plot(k_range, wcss, marker='o', linestyle='--')
+        plt.title('Elbow method for K')
+        plt.xlabel('Num of K')
+        plt.ylabel('WCSS')       
+        plt.grid(True)
+        plt.show()
+            
+    kmeans = KMeans(n_clusters=k_optimal, random_state=42, n_init='auto') #K-Means clustering
     data_pro['Cluster'] = kmeans.fit_predict(X_scaled)
+    
+    
 
     #print(f"✔ K-Means clustering performed with {k_optimal} clusters.")
 
