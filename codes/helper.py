@@ -67,74 +67,174 @@ def save_graphs(fig_id, tight_layout=True, fig_extension="png", resolution=300):
         plt.tight_layout()
     plt.savefig(path, format=fig_extension, dpi=resolution)
     print(f"Graph saved successfully to {path}")
-
+"""Helper function to clean and preprocess the data.
+    -it cleans the data by handling missing values, removing unnecessary columns, and converting data types as needed"""
 def copy_data(data):
-    data = data.copy()
-    #filling out missing Zipcode based on city
-    fill_zipcode = data['Zipcode'].mode()[0]
+    columns_to_drop = ['Last Sold For', 'Last Sold Year', 'Address', 'Address Full']
+    df = data.drop(columns=columns_to_drop)
+
+    print(f"Dropped columns: {', '.join(columns_to_drop)}")
+    print("\nDataFrame information after dropping columns:")
+    df.info()
     
-    def fill_zipcode_group(series):
-        if not series.mode().empty:
-            return series.fillna(series.mode()[0] if not series.mode().empty else series.median())
-        else:
-            return series.fillna(fill_zipcode)
-    data['zipcode'] = data.groupby('City')['Zipcode'].transform(fill_zipcode)
-    print(f"\n Filled missing Zipcode values based on city.")
+    missing_values = df.isnull().sum()
+    missing_percentage = (missing_values / len(df)) * 100
+
+    missing_info = pd.DataFrame({
+        'Missing Count': missing_values,
+        'Missing Percentage': missing_percentage
+    })
+
+    print(missing_info[missing_info['Missing Count'] > 0].sort_values(by='Missing Percentage', ascending=False))
     
-    #deleting columns: address, address full,city,state,lasSoldyear,lastPricesold
-    drop_columns = ['Address', 'Address Full', 'City', 'State', 'Last Sold Year', 'Last Sold For']
-    data = data.drop(columns =[col for col in drop_columns if col in data.columns], inplace=True)
-    print(f"\n Dropped columns: {drop_columns}")
+    df['Price'] = df['Price'].astype(str).str.replace('$', '', regex=False).str.replace(',', '', regex=False)
+    df['Price'] = pd.to_numeric(df['Price'], errors='coerce')
+
+    print("Data type of 'Price' column after cleaning and conversion:")
+    print(df['Price'].dtype)
     
-    #finding the unique values in 'price': $123,456+, Contact for Price
-    num_columns = ['Price', 'sqr Ft', 'lot Size', 'Beds', 'Bath', 'Year Built']
-    for col in num_columns:
-        data[col] = (
-            data[col]
-            .astype(str)
-            .str.replace(',', '', regex=True)
-            .str.replace('$', '', regex=True)
-            .str.strip()
-        )
-    invalid_price_patterns = ['Contact', 'For', 'Estimate', r'\+$']
-    mask_invalid_price = data['Price'].str.lower().str.contains('|'.join(invalid_price_patterns), na=False)
-    invalid_count = mask_invalid_price.sum()
+    df['Sqr Ft'] = df['Sqr Ft'].astype(str).str.replace(' sqft', '', regex=False).str.replace(',', '', regex=False)
+    df['Sqr Ft'] = pd.to_numeric(df['Sqr Ft'], errors='coerce')
+
+    print("Data type of 'Sqr Ft' column after cleaning and conversion:")
+    print(df['Sqr Ft'].dtype)
     
-    if invalid_count > 0:
-        data = data[~mask_invalid_price]
-        print(f"\n Removed {invalid_count} rows with invalid Price entries.")
-    for col in num_columns:
-        data[col] = pd.to_numeric(data[col], errors='coerce')
-        
-    drop_before = len(data)
-    data = data.dropna(subset=['Price'],inplace= True)
-    drop_after = len(data)
-    #print(f"\n Dropped {drop_before - drop_after} rows with mising or invalid values.)
+    df['Lot Size'] = df['Lot Size'].astype(str).str.replace(' sqft', '', regex=False).str.replace(',', '', regex=False)
+    df['Lot Size'] = pd.to_numeric(df['Lot Size'], errors='coerce')
+
+    print("Data type of 'Lot Size' column after cleaning and conversion:")
+    print(df['Lot Size'].dtype)
     
-    data.fillna(data.median(numeric_only=True), inplace=True)
-    print(f"\n Filled remaining missing values with median of respective columns.")
+    df['Lot Size'] = df['Lot Size'].astype(str).str.replace(' sqft', '', regex=False).str.replace(',', '', regex=False)
+    df['Lot Size'] = pd.to_numeric(df['Lot Size'], errors='coerce')
+
+    print("Data type of 'Lot Size' column after cleaning and conversion:")
+    print(df['Lot Size'].dtype)
     
-    data['Age'] = 2025 - data['Year Built']
-    print(f"\n Created new column 'Age' based on 'Year Built'.")
+    columns_to_check = ['Price', 'Sqr Ft', 'Lot Size', 'Beds', 'Bath', 'Year Built']
+    df = df.dropna(subset=columns_to_check)
+
+    print(f"Rows with NaN in {', '.join(columns_to_check)} have been removed.")
+    print("New DataFrame shape:", df.shape)
     
-    # Ensure 'Zipcode' is numeric
-    data['Zipcode'] = pd.to_numeric(data['Zipcode'], errors='coerce')
-    data['zipcode'].fillna(data['Zipcode'].median(), inplace=True)
+    df['Zipcode'] = df['Zipcode'].astype('Int64')
+    df['Zipcode'] = df['Zipcode'].astype(str)
+
+    print("Data type of 'Zipcode' column after conversion:")
+    print(df['Zipcode'].dtype)
     
-    print(f" final cleaned dataset: {data.shape[0]} rows and {data.shape[1]} columns")
-    return data
+    def impute_zipcode_by_group(zipcode_series):
+        # Filter out 'nan' string values and ensure they are strings
+        valid_zipcodes = zipcode_series[zipcode_series != 'nan'].astype(str)
+
+        if valid_zipcodes.empty:
+            return None
+
+        # Extract the first two digits from valid zipcodes
+        two_digit_prefixes = valid_zipcodes.str[:2]
+
+        # Calculate the mode (most frequent value) of these two-digit prefixes
+        if not two_digit_prefixes.empty:
+            mode_prefix = two_digit_prefixes.mode()
+            if not mode_prefix.empty:
+                return mode_prefix.iloc[0]
+        return None
+
+    print("Function 'impute_zipcode_by_group' defined.")
     
-"""
-    if 'Price' in data.columns:
-        plt.figure(figsize=(8, 5))
-        sns.histplot(data['Price'].dropna(), bins=30, kde=True)
-        plt.title('Distribution of House Prices')
-        plt.xlabel('Price')
-        plt.ylabel('Frequency')
-        plt.show()
+    df['Zipcode'] = df.groupby(['State', 'City'])['Zipcode'].transform(lambda x: x.fillna(impute_zipcode_by_group(x) + '000' if impute_zipcode_by_group(x) is not None else x))
+
+    print("Missing 'Zipcode' values imputed based on 'State' and 'City' patterns.")
     
-    plt.figure(figsize=(10, 6))
-    sns.heatmap(data.corr(), annot=True, fmt=".2f", cmap='coolwarm')
-    plt.title("Correlation Matrix")
+    def impute_zipcode_by_state(zipcode_series):
+        # Filter out 'nan' string values and ensure they are strings
+        valid_zipcodes = zipcode_series[zipcode_series != 'nan'].astype(str)
+
+        if valid_zipcodes.empty:
+            return None
+
+        # Extract the first two digits from valid zipcodes
+        two_digit_prefixes = valid_zipcodes.str[:2]
+
+        # Calculate the mode (most frequent value) of these two-digit prefixes
+        if not two_digit_prefixes.empty:
+            mode_prefix = two_digit_prefixes.mode()
+            if not mode_prefix.empty:
+                return mode_prefix.iloc[0]
+        return None
+
+    print("Function 'impute_zipcode_by_state' defined.")
+    
+    df['Zipcode'] = df.groupby('State')['Zipcode'].transform(lambda x: x.fillna(impute_zipcode_by_state(x) + '000' if impute_zipcode_by_state(x) is not None else x))
+
+    print("Remaining missing 'Zipcode' values imputed based on 'State' patterns.")
+    
+    initial_shape = df.shape
+    missing_zipcodes_before_drop = df[df['Zipcode'] == 'nan'].shape[0]
+
+    if missing_zipcodes_before_drop > 0:
+        df = df[df['Zipcode'] != 'nan']
+        print(f"Dropped {missing_zipcodes_before_drop} rows with still missing 'Zipcode' values (represented as 'nan' strings).")
+    else:
+        print("No 'nan' string values found in 'Zipcode' column after imputation. No rows dropped.")
+
+    print(f"New DataFrame shape: {df.shape}")
+    
+    df['Zipcode'] = pd.to_numeric(df['Zipcode'], errors='coerce')
+
+    print("Data type of 'Zipcode' column after conversion:")
+    print(df['Zipcode'].dtype)
+
+    missing_zipcodes_count = df['Zipcode'].isnull().sum()
+
+    if missing_zipcodes_count > 0:
+        mode_zipcode = df['Zipcode'].mode()[0] # Get the first mode if there are multiple
+        df['Zipcode'] = df['Zipcode'].fillna(mode_zipcode)
+        print(f"Imputed {missing_zipcodes_count} missing 'Zipcode' values with the mode: {mode_zipcode}")
+    else:
+        print("No missing 'Zipcode' values found after numeric conversion.")
+
+    print("Missing values per column after 'Zipcode' imputation:")
+    print(df.isnull().sum())
+    
+    df['Age'] = 2025 - df['Year Built']
+
+    print("Created 'Age' column based on 'Year Built' and current year (2025).")
+    print(df[['Year Built', 'Age']].head())
+    
+    df = df.drop(columns=['Year Built'])
+
+    print("Removed 'Year Built' column.")
+    print("DataFrame information after dropping 'Year Built' column:")
+    df.info()
+    
+    df_plot = df.copy()
+    df_plot['Sqr Ft'] = df_plot['Sqr Ft'].fillna(1).replace(0, 1) # Replace 0 with 1 to avoid division by zero if scaling
+
+    plt.figure(figsize=(10, 7))
+    df_plot.plot(kind="scatter", x="Longitude", y="Latitude", grid=True,
+                s=df_plot["Sqr Ft"] / 10, label="Square Feet", # Scaling 'Sqr Ft' for point size
+                c="Price", cmap="jet", colorbar=True,
+                legend=True, sharex=False, ax=plt.gca()) # ax=plt.gca() ensures it plots on the current figure
+
+    plt.title("Property Prices by Location (Size: Square Feet, Color: Price)")
+    plt.xlabel("Longitude")
+    plt.ylabel("Latitude")
     plt.show()
-"""
+    
+    return df
+
+
+
+def load_data(filename = "processed_data.csv"): 
+    base_dir = os.path.dirname(os.path.abspath(__file__))  #current file directory
+    file_path = os.path.join(base_dir, "../datas", filename)
+    
+    if not os.path.exists(file_path):
+        raise FileNotFoundError(f"The file {filename} does not exist in the datas directory.")
+    
+    data = pd.read_csv(file_path)
+    print(f"Data loaded successfully from {file_path}") 
+    print(f"Data shape: {data.shape[0]} rows and {data.shape[1]} columns") 
+    return data
+
